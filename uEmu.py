@@ -72,9 +72,13 @@ else:
     # classes
     IDAAPI_Choose       = Choose2
 
-# PyQt
-from PyQt5 import *
-from PyQt5.QtWidgets import *
+# Qt
+try:
+    from PySide6 import QtCore, QtGui, QtWidgets # IDA 9.2+
+    from PySide6.QtWidgets import *
+except ImportError:
+    from PyQt5 import QtCore, QtGui, QtWidgets
+    from PyQt5.QtWidgets import *
 
 # Unicorn SDK
 from unicorn import *
@@ -107,7 +111,8 @@ class UEMU_HELPERS:
             self.action_type = action
 
         def activate(self, ctx):
-            if ctx.form_type == BWN_DISASM:
+            widget_type = ctx.widget_type if IDA_SDK_VERSION >= 700 else ctx.form_type
+            if widget_type == BWN_DISASM:
                 self.action_handler.handle_menu_action(self.action_type)
             return 1
 
@@ -493,7 +498,7 @@ class UEMU_HELPERS:
                     t = get_sreg(ea, "T")  # get T flag
                 else:
                     t = get_segreg(ea, 20) # get T flag
-                return t is not BADSEL and t is not 0
+                return t != BADSEL and t != 0
             else:
                 return 0
         return UEMU_HELPERS.exec_on_main(handler, MFF_READ)
@@ -1836,12 +1841,13 @@ class uEmuPlugin(plugin_t, UI_Hooks):
                 if item.popup:
                     attach_action_to_popup(widget, popup_handle, item.action, self.plugin_name + "/")
     
-    # IDA 6.x
-    def finish_populating_tform_popup(self, form, popup_handle):
-        if get_tform_type(form) == BWN_DISASM:
-            for item in self.MENU_ITEMS:
-                if item.popup:
-                    attach_action_to_popup(form, popup_handle, item.action, self.plugin_name + "/")
+    if IDA_SDK_VERSION < 700:
+        # IDA 6.x
+        def finish_populating_tform_popup(self, form, popup_handle):
+            if get_tform_type(form) == BWN_DISASM:
+                for item in self.MENU_ITEMS:
+                    if item.popup:
+                        attach_action_to_popup(form, popup_handle, item.action, self.plugin_name + "/")
 
     # --- DELEGATES
 
